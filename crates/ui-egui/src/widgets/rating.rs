@@ -76,18 +76,26 @@ pub struct Rating {
     id: String,
     rating: u8,
     ids_prefix: Option<String>,
+    size: craft::theme::ControlSize,
 }
 
 impl Rating {
     /// A rating of `rating` (0 to 5) whose stars are reachable as `star:{id}:{n}`.
+    /// Defaults to small stars (the bottom-bar pill); filter chrome uses [`Rating::size`].
     pub fn new(id: impl Into<String>, rating: u8) -> Self {
-        Self { id: id.into(), rating: rating.min(STARS), ids_prefix: None }
+        Self { id: id.into(), rating: rating.min(STARS), ids_prefix: None, size: craft::theme::ControlSize::Sm }
     }
 
     /// Register the stars under `{prefix}{n}` instead of `star:{id}:{n}`, for rows that already have
     /// published automation ids (the filter bar's `filter:star3`).
     pub fn automation_ids(mut self, prefix: impl Into<String>) -> Self {
         self.ids_prefix = Some(prefix.into());
+        self
+    }
+
+    /// Hit-target size for each star. Filter-bar stars use medium (24 px, WCAG 2.5.8).
+    pub fn size(mut self, size: craft::theme::ControlSize) -> Self {
+        self.size = size;
         self
     }
 
@@ -105,7 +113,7 @@ impl Rating {
         let mut stars = Stars::new(Bind::given(self.rating), STARS)
             .id_salt(("lc-rating", self.id.as_str()))
             .label(crate::i18n::tr("Rating").to_owned())
-            .size(craft::theme::ControlSize::Sm);
+            .size(self.size);
         // The row takes the room it measures and is shown there. Shown in the flow instead, a framework body that
         // measures the app's window first (the shell's) finds this row missing from what it kept, and asks for
         // another pass every frame.

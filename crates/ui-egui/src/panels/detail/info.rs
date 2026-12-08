@@ -214,6 +214,8 @@ pub(super) fn filter_pill(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Re
     p.line_segment([c - vec2(m, m), c + vec2(m, m)], cross);
     p.line_segment([c - vec2(m, -m), c + vec2(m, -m)], cross);
     if resp.clicked() {
+        // The pill names every chip, search included: clear the query with the rest.
+        app.ui.search.clear();
         let _ = app.run("library.clearFilter", json!({}));
     }
 }

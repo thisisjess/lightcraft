@@ -62,7 +62,7 @@ fn filter_kind_real_input_apply_cancel_no_match_and_clear_exact_identities() {
         assert_eq!(all.len(), 3);
         assert!(all.contains(&101) && all.contains(&102) && all.contains(&103));
         ask(&mut h, "engine.execute", json!({"command": "library.select", "params": {"ids": [102]}}));
-        // Clear must clear the complete filter and the search field, not only this picker.
+        // Clear drops rating/kind and keeps the typed query.
         ask(&mut h, "engine.execute", json!({"command": "library.filter", "params": {"rating": 3, "text": "fixture"}}));
         h.app.ui.search = "fixture".into();
         let before = visible(&mut h);
@@ -89,8 +89,10 @@ fn filter_kind_real_input_apply_cancel_no_match_and_clear_exact_identities() {
         assert_eq!(h.app.session.filter.kind, Some(MediaKind::Video));
         assert_eq!(visible(&mut h), Vec::<u64>::new(), "a valid filter can match no photos");
         ask(&mut h, "ui.clickWidget", json!({"id": "button:filterClear"}));
-        assert_eq!(h.app.session.filter, Default::default());
-        assert_eq!(h.app.ui.search, "");
+        assert_eq!(h.app.ui.search, "fixture");
+        assert_eq!(h.app.session.filter.text, "fixture");
+        assert_eq!(h.app.session.filter.kind, None);
+        assert_eq!(h.app.session.filter.rating, 0);
         assert_eq!(visible(&mut h), all, "clear restores the exact prior order and identities");
     }
 }
@@ -204,4 +206,25 @@ fn filter_kind_pointer_cancel_keeps_the_grid_keyboard_owner() {
     }
     ask(&mut h, "ui.key", json!({"key": "2"}));
     assert_eq!(h.app.session.catalog.photo(PhotoId(101)).unwrap().rating, 2, "cancelling the menu gives the next rating key to the grid");
+}
+
+/// Filter chrome uses ControlSize::Md (24 px) so stars and actions meet WCAG 2.5.8.
+#[test]
+fn filter_stars_and_actions_meet_the_24px_target() {
+    let h = fixture(1900.0);
+    for id in ["filter:star1", "filter:star5", "button:filterClear", "button:filterSave", "dropdown:filter-kind"] {
+        let r = h.app.widgets.iter().find(|(w, _)| w == id).map(|(_, r)| *r).unwrap_or_else(|| panic!("missing {id}"));
+        assert!(r.height() >= 23.5, "{id} height {} is below 24 px", r.height());
+        assert!(r.width() >= 23.5, "{id} width {} is below 24 px", r.width());
+    }
+}
+
+/// A laptop canvas with the right panel open (~1330 pt) used to clip Clear. Wrap so it stays on the bar.
+#[test]
+fn filter_clear_stays_inside_the_bar_on_a_1330_canvas() {
+    let h = fixture(1331.0);
+    let bar = h.app.widgets.iter().find(|(id, _)| id == "filterbar").map(|(_, r)| *r).expect("filterbar");
+    let clear = h.app.widgets.iter().find(|(id, _)| id == "button:filterClear").map(|(_, r)| *r).expect("button:filterClear");
+    assert!(clear.right() <= bar.right() + 0.5, "Clear clips the bar: clear={clear:?} bar={bar:?}");
+    assert!(clear.bottom() <= bar.bottom() + 0.5, "Clear sits below the bar: clear={clear:?} bar={bar:?}");
 }

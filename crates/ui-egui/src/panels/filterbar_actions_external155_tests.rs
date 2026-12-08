@@ -144,16 +144,18 @@ fn filterbar_actions_external155_clear_real_release_resets_complete_filter_searc
             assert_eq!(h.app.ui.search, "fixture");
             assert!(h.app.session.filters_off(), "press alone does not clear the shelved filter");
         });
-        assert_eq!(h.app.session.filter, Default::default());
+        assert_eq!(h.app.session.filter.kind, None);
+        assert_eq!(h.app.session.filter.rating, 0);
         assert!(!h.app.session.filters_off(), "library.clearFilter command clears the shelved filter too");
-        assert_eq!(h.app.ui.search, "");
+        assert_eq!(h.app.ui.search, "fixture");
+        assert_eq!(h.app.session.filter.text, "fixture");
         assert_eq!(visible(&mut h), all, "all original identities and ordering return");
         assert_eq!(h.app.session.selection, selection);
         assert_eq!(h.app.session.active(), active);
         assert_eq!(h.app.session.undo.len(), undo);
         assert_eq!(h.app.ui.view, ViewMode::PhotoGrid);
-        assert!(!clickable(&h, CLEAR));
-        assert!(!clickable(&h, SAVE));
+        assert!(clickable(&h, CLEAR), "Clear stays on while the typed query remains");
+        assert!(clickable(&h, SAVE));
         ask(&mut h, "ui.key", json!({"key": "2"}));
         assert_eq!(h.app.session.catalog.photo(PhotoId(102)).unwrap().rating, 2, "mouse Clear releases keyboard ownership to grid shortcuts");
     }
@@ -176,8 +178,9 @@ fn filterbar_actions_external155_keyboard_enter_and_space_run_actual_button_acti
                 assert_eq!(h.app.ui.search, "fixture");
             } else {
                 assert!(h.app.ui.dialog.is_none());
-                assert_eq!(h.app.session.filter, Default::default());
-                assert_eq!(h.app.ui.search, "");
+                assert_eq!(h.app.session.filter.kind, None);
+                assert_eq!(h.app.session.filter.rating, 0);
+                assert_eq!(h.app.ui.search, "fixture");
                 assert_eq!(visible(&mut h), all);
             }
         }
@@ -202,8 +205,9 @@ fn filterbar_actions_external155_tab_reaches_real_save_and_clear_without_forced_
         if widget == SAVE {
             assert!(matches!(h.app.ui.dialog, Some(Dialog::NewSmartAlbum { .. })));
         } else {
-            assert_eq!(h.app.session.filter, Default::default());
-            assert_eq!(h.app.ui.search, "");
+            assert_eq!(h.app.session.filter.kind, None);
+            assert_eq!(h.app.session.filter.rating, 0);
+            assert_eq!(h.app.ui.search, "fixture");
         }
     }
 }
@@ -296,7 +300,8 @@ fn filterbar_actions_external155_no_match_filter_keeps_save_and_clear_enabled() 
     assert_eq!(h.app.session.filter, filter);
     ask(&mut h, "ui.clickWidget", json!({"id": "button:dialogCancel"}));
     ask(&mut h, "ui.clickWidget", json!({"id": CLEAR}));
-    assert_eq!(h.app.session.filter, Default::default());
-    assert_eq!(h.app.ui.search, "");
+    assert_eq!(h.app.session.filter.kind, None);
+    assert_eq!(h.app.session.filter.rating, 0);
+    assert_eq!(h.app.ui.search, "fixture");
     assert_eq!(visible(&mut h), all);
 }

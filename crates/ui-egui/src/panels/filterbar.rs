@@ -27,8 +27,9 @@ use crate::theme::Tokens;
 use crate::widgets::register;
 
 pub const HEIGHT: f32 = 40.0;
-/// Bar width (points) below which the controls take two rows.
-const WIDE: f32 = 1240.0;
+/// Bar width (points) below which Camera/Lens/Keyword and Save/Clear/Presets wrap to a second row.
+/// Sized so a laptop canvas with the right panel open (~1330 pt) wraps instead of clipping Clear.
+const WIDE: f32 = 1520.0;
 
 /// Colour-label swatches (UI colours, our own choice).
 pub use crate::theme::label_color;
@@ -93,7 +94,7 @@ fn toggle(ui: &mut egui::Ui, id: &str, on: bool, tip: &str, glyph: FilterGlyph) 
 fn dropdown_face(ui: &mut egui::Ui, id: &str, text: &str, active: bool) -> egui::Response {
     let shown = Button::new(text.to_owned())
         .id(egui::Id::unique(("filter-dropdown", id)))
-        .size(craft::theme::ControlSize::Sm)
+        .size(craft::theme::ControlSize::Md)
         .variant(craft::theme::Variant::GHOST)
         .selected(active)
         .trailing_icon(DisclosureGlyph::dropdown())
@@ -230,7 +231,7 @@ fn kind_picker(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 fn filter_action(ui: &mut egui::Ui, widget: &str, label: &str, enabled: bool) -> bool {
     let enabled = enabled && ui.is_enabled();
     let shown =
-        Button::new(crate::i18n::tr(label).to_owned()).id(egui::Id::unique(widget)).size(craft::theme::ControlSize::Sm).enabled(enabled).show(ui);
+        Button::new(crate::i18n::tr(label).to_owned()).id(egui::Id::unique(widget)).size(craft::theme::ControlSize::Md).enabled(enabled).show(ui);
     if measuring(ui) {
         return false;
     }
@@ -332,7 +333,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             .map(|(l, k, op)| (l.to_string(), json!({"ratingOp": k}), f.rating_op == op))
             .collect(),
     );
-    if let Some(r) = crate::rating::Rating::new("filter", f.rating).automation_ids("filter:star").show(ui) {
+    if let Some(r) = crate::rating::Rating::new("filter", f.rating).automation_ids("filter:star").size(craft::theme::ControlSize::Md).show(ui) {
         filter(app, json!({"rating": r}));
     }
     ui.add_space(14.0);
@@ -457,7 +458,6 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
         let _ = app.run("dialog.newSmartAlbum", json!({}));
     }
     if filter_action(ui, "button:filterClear", "Clear", filtering) {
-        app.ui.search.clear();
         let _ = app.run("library.clearFilter", json!({}));
     }
     // filter presets: apply one, save the current filter, delete

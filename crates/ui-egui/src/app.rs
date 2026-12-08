@@ -344,9 +344,13 @@ impl LightcraftApp {
             self.ui.search = self.session.filter.text.clone();
         }
         if r.is_ok() && id == "library.clearFilter" {
-            // the search field shows the text filter: cleared from anywhere (the loupe's pill, the
-            // menu), it must not keep a search that no longer applies (issue #1648)
-            self.ui.search.clear();
+            // Typed query and chips combine: clearing rating/flag/label must not drop the search.
+            // Restore the field onto the wiped filter so the box and the session stay one source.
+            // Callers that mean to clear the query (the Search chip ×, the loupe pill) empty
+            // `ui.search` first.
+            if !self.ui.search.is_empty() {
+                self.session.filter.text = self.ui.search.clone();
+            }
         }
         if r.is_ok() && id == "mask.addComponent" && params.get("kind").and_then(Value::as_str) != Some("colorRange") && self.ui.tool == "colorRange"
         {

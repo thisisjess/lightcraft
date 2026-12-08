@@ -152,6 +152,25 @@ fn the_search_field_stays_centred_on_the_window() {
     assert_eq!(widget(&h, "field:search").center().x, window_centre, "and so does leaving it");
 }
 
+// Scenario: a 390-wide window parks Discord / Help / Share / Appearance under a `…` so search stays usable
+#[test]
+fn a_narrow_title_bar_moves_secondary_icons_into_overflow() {
+    let services = Services { png: None, ..Default::default() };
+    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    app.integrated_titlebar = true;
+    let mut h = Headless::new(app, [390.0, 844.0], 1.0);
+    h.settle(Duration::from_secs(120));
+    let ids: Vec<&str> = h.app.widgets.iter().map(|(id, _)| id.as_str()).collect();
+    assert!(ids.contains(&"icon:titleOverflow"), "compact chrome has a More menu: {ids:?}");
+    for id in ["icon:discord", "icon:help", "icon:share", "icon:appearance"] {
+        assert!(!ids.contains(&id), "{id} belongs in the overflow at 390 pt: {ids:?}");
+    }
+    assert!(ids.contains(&"icon:sidebar") && ids.contains(&"icon:filter") && ids.contains(&"field:search"));
+    let search = widget(&h, "field:search");
+    let overflow = widget(&h, "icon:titleOverflow");
+    assert!(search.right() <= overflow.left() + 1.0, "search must not overlap the overflow icon");
+}
+
 // Scenario: in full screen the traffic lights are gone, so the bar's buttons move into their space
 #[test]
 fn full_screen_moves_the_left_buttons_into_the_traffic_lights_space() {

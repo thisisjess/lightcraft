@@ -1,4 +1,4 @@
-use super::{Align2, Color32, LightcraftApp, PhotoId, Pos2, Rect, Sense, Slot, Stroke, StrokeKind, Tokens, host, json, pos2, register, vec2};
+use super::{Color32, LightcraftApp, PhotoId, Pos2, Rect, Sense, Slot, Stroke, StrokeKind, Tokens, host, json, pos2, register, vec2};
 
 /// Size of the Navigator mini map (points).
 const NAV_W: f32 = 180.0;
@@ -48,6 +48,24 @@ pub(super) fn navigator(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rect
 /// ellipsis. Counts characters, not bytes, so a CJK name is never cut inside a character (#266).
 pub(super) fn film_label(name: &str) -> String {
     if name.chars().nth(14).is_some() { format!("{}…", name.chars().take(13).collect::<String>()) } else { name.to_string() }
+}
+
+/// Filename on the left, format on the right, with the name galley clipped so they never overlap.
+fn paint_name_and_format(
+    p: &egui::Painter,
+    cr: Rect,
+    name: &str,
+    format: &str,
+    name_font: egui::FontId,
+    format_font: egui::FontId,
+    color: Color32,
+) {
+    let format_g = p.layout_no_wrap(format.to_string(), format_font, color);
+    let side = 8.0;
+    let name_max = (cr.width() - format_g.size().x - 16.0).max(0.0);
+    let name_g = crate::widgets::one_line(p, name, name_font, color, name_max);
+    p.galley(pos2(cr.left() + side, cr.top() + 10.0 - name_g.size().y / 2.0), name_g, color);
+    p.galley(pos2(cr.right() - side - format_g.size().x, cr.top() + 10.0 - format_g.size().y / 2.0), format_g, color);
 }
 
 /// Draw the horizontal filmstrip in `r`: selectable thumbnail cells with names and format when
@@ -123,8 +141,7 @@ pub(crate) fn filmstrip(app: &mut LightcraftApp, ui: &mut egui::Ui, r: Rect) {
                 let names = app.ui.settings.film_names;
                 if let Some(ph) = app.session.catalog.photo(*id).filter(|_| names) {
                     let name = ph.file_name.rsplit_once('.').map(|(n, _)| n).unwrap_or(&ph.file_name);
-                    p.text(pos2(cr.left() + 8.0, cr.top() + 10.0), Align2::LEFT_CENTER, film_label(name), t.font(10.0), t.text_dim);
-                    p.text(pos2(cr.right() - 8.0, cr.top() + 10.0), Align2::RIGHT_CENTER, &ph.format, t.semibold(8.5), t.text_dim);
+                    paint_name_and_format(p, cr, &film_label(name), &ph.format, t.font(10.0), t.semibold(8.5), t.text_dim);
                 }
                 let img_area = Rect::from_min_max(cr.min + vec2(10.0, 22.0), cr.max - vec2(10.0, 8.0));
                 crate::panels::grid::request_thumb(app, *id, (256.0 * ppp.min(2.0) / 2.0) as usize * 2, 8);

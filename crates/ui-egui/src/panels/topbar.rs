@@ -67,8 +67,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             nav_buttons(app, ui, search_left);
             search_field(app, ui, &t, sr);
             filter_button(app, ui, &t, sr);
-            let x = right_icons(app, ui, &t, full);
-            appearance_button(app, ui, &t, full, x);
+            right_cluster(app, ui, &t, full, sr, bar.width());
         });
     if let Some(slot) = slot {
         ui.ctx().layer_painter(ui.layer_id()).set(slot, egui::Shape::rect_filled(panel.response.rect, 0.0, t.chrome));
@@ -209,50 +208,154 @@ fn split_key_hint(tip: &str) -> (&str, Option<&str>) {
     if label.is_empty() || hint.is_empty() { (tip, None) } else { (label, Some(hint)) }
 }
 
-/// The right-side action icons; returns the x where the next icon would go.
-fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
-    // right icons
-    let mut x = full.right() - 18.0;
-    // saving is failing: a warning shows until a save succeeds (nothing is shown otherwise)
+/// Window width (points) below which Discord / Help / Share / Appearance move into a `…` menu.
+const COMPACT_CHROME: f32 = 800.0;
+const ICON_SLOT: f32 = 40.0;
+const ICON_SIDE: f32 = 28.0;
+
+struct ChromeAction {
+    id: &'static str,
+    icon: Icon,
+    tip: String,
+    cmd: &'static str,
+    warn: bool,
+}
+
+/// The right-side action icons, with a `…` overflow on a compact title bar so they never cover search.
+fn right_cluster(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, sr: Rect, bar_width: f32) {
+    let compact = bar_width < COMPACT_CHROME;
+    // filter icon is 28 px, centred 22 px to the right of the search field
+    let min_left = sr.right() + 22.0 + ICON_SIDE / 2.0 + 8.0;
     let unsaved = app.session.unsaved().map(|(n, e)| unsaved_tip(n, e));
-    let cloud_tip = unsaved.as_deref().unwrap_or_default();
-    // Import Photos… beside Export, always one click away, with the key it is bound to now
     let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
     let import_tip = match crate::shortcuts::shortcut_of(&app.ui.settings.keymap, "file.addPhotos") {
         Some(sc) => format!("{} ({})", crate::i18n::tr("Import Photos…"), crate::menubar::shortcut_text(sc, mac)),
         None => crate::i18n::tr("Import Photos…").to_string(),
     };
-    for (id, icon, tip, cmd) in [
-        ("discord", Icon::Chat, "Join the ArtCraft community on Discord", "app.discord"),
-        ("cloud", Icon::Cloud, cloud_tip, ""),
-        ("help", Icon::Help, "Keyboard shortcuts", "app.shortcuts"),
-        ("share", Icon::Share, "Export", "dialog.export"),
-        ("import", Icon::Plus, import_tip.as_str(), "file.addPhotos"),
-        ("bell", Icon::Bell, "Activity", "panel.activity"),
-    ] {
-        let warn = id == "cloud" && unsaved.is_some();
-        if id == "cloud" && !warn {
+    let mut actions = vec![
+        ChromeAction {
+            id: "discord",
+            icon: Icon::Chat,
+            tip: "Join the ArtCraft community on Discord".into(),
+            cmd: "app.discord",
+            warn: false,
+        },
+    ];
+    if let Some(tip) = unsaved.as_deref() {
+        actions.push(ChromeAction { id: "cloud", icon: Icon::Cloud, tip: tip.to_string(), cmd: "", warn: true });
+    }
+    actions.extend([
+        ChromeAction { id: "help", icon: Icon::Help, tip: "Keyboard shortcuts".into(), cmd: "app.shortcuts", warn: false },
+        ChromeAction { id: "share", icon: Icon::Share, tip: "Export".into(), cmd: "dialog.export", warn: false },
+        ChromeAction { id: "import", icon: Icon::Plus, tip: import_tip, cmd: "file.addPhotos", warn: false },
+        ChromeAction { id: "bell", icon: Icon::Bell, tip: "Activity".into(), cmd: "panel.activity", warn: false },
+    ]);
+    let mut overflow = Vec::new();
+    let mut shown = Vec::new();
+    for action in actions {
+        if compact && matches!(action.id, "discord" | "help" | "share") {
+            overflow.push(action);
+        } else {
+            shown.push(action);
+        }
+    }
+    let mut appearance_overflow = compact;
+    let icon_left = |x: f32| x - ICON_SIDE / 2.0;
+    loop {
+        let extra = usize::from(!overflow.is_empty() || appearance_overflow);
+        let count = shown.len() + usize::from(!appearance_overflow) + extra;
+        if count == 0 {
+            break;
+        }
+        let leftmost_x = full.right() - 18.0 - (count.saturating_sub(1) as f32) * ICON_SLOT;
+        if icon_left(leftmost_x) >= min_left {
+            break;
+        }
+        if !appearance_overflow {
+            appearance_overflow = true;
             continue;
         }
-        let r = Rect::from_center_size(pos2(x, full.center().y), vec2(28.0, 28.0));
-        let (rest, hover) = if warn { (t.caution, t.caution) } else { (t.icon, t.text) };
-        let (resp, live) = bar_icon(ui, r, ("top", id), &format!("icon:{id}"), icon, 18, rest, hover, tip);
-        if live && warn {
-            let c = r.right_top() + vec2(-5.0, 6.0);
-            ui.painter().circle_filled(c, 6.0, t.reject);
-            ui.painter().text(c, Align2::CENTER_CENTER, "!", t.semibold(9.5), t.canvas);
-            register(ui, "indicator:unsaved", r);
+        match shown.pop() {
+            Some(action) => overflow.push(action),
+            None => break,
         }
-        // a refusal says why (Import while a Lightroom catalog is coming in)
-        if resp.is_some_and(|resp| craft::ui::contract::clicked(&resp))
-            && !cmd.is_empty()
-            && let Err(e) = app.run(cmd, json!({}))
-        {
-            app.toast_error(ui.ctx(), e);
-        }
-        x -= 40.0;
     }
-    x
+    let mut x = full.right() - 18.0;
+    if !overflow.is_empty() || appearance_overflow {
+        overflow_menu(app, ui, t, full, x, &overflow, appearance_overflow);
+        x -= ICON_SLOT;
+    }
+    for action in &shown {
+        draw_chrome_icon(app, ui, t, full, x, action);
+        x -= ICON_SLOT;
+    }
+    if !appearance_overflow {
+        appearance_button(app, ui, t, full, x);
+    }
+}
+
+fn draw_chrome_icon(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32, action: &ChromeAction) {
+    let r = Rect::from_center_size(pos2(x, full.center().y), vec2(ICON_SIDE, ICON_SIDE));
+    let (rest, hover) = if action.warn { (t.caution, t.caution) } else { (t.icon, t.text) };
+    let (resp, live) = bar_icon(ui, r, ("top", action.id), &format!("icon:{}", action.id), action.icon, 18, rest, hover, &action.tip);
+    if live && action.warn {
+        let c = r.right_top() + vec2(-5.0, 6.0);
+        ui.painter().circle_filled(c, 6.0, t.reject);
+        ui.painter().text(c, Align2::CENTER_CENTER, "!", t.semibold(9.5), t.canvas);
+        register(ui, "indicator:unsaved", r);
+    }
+    if resp.is_some_and(|resp| craft::ui::contract::clicked(&resp))
+        && !action.cmd.is_empty()
+        && let Err(e) = app.run(action.cmd, json!({}))
+    {
+        app.toast_error(ui.ctx(), e);
+    }
+}
+
+fn overflow_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32, hidden: &[ChromeAction], appearance: bool) {
+    use craft::ui::buttons::IconButton;
+    use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
+    use craft::ui::menu::{Menu, MenuItem};
+    use craft::ui::primitives::IconSpec;
+
+    let r = Rect::from_center_size(pos2(x, full.center().y), vec2(ICON_SIDE, ICON_SIDE));
+    let id = egui::Id::unique(("top", "overflow"));
+    let tip = crate::i18n::tr("More");
+    let hovered = ui.ctx().read_response(id).is_some_and(|resp| resp.hovered());
+    let glyph = BarGlyph { icon: Icon::More, ink: if hovered { t.text } else { t.icon }, side: 18 };
+    let anchor = IconButton::new(IconSpec::glyph(&glyph)).id(id).label(tip.to_owned()).tooltip(tip.to_owned()).show_at(ui, r);
+    if ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx()) {
+        return;
+    }
+    crate::widgets::register_response("icon:titleOverflow", r, &anchor.response);
+    let mut chosen: Option<&'static str> = None;
+    Menu::new(tip.to_owned()).id_salt("title-overflow-menu").opened_by(&anchor.response, Trigger::Click).show(ui, |ui, _| {
+        let live = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
+        if appearance {
+            let row = MenuItem::new(crate::i18n::tr("Appearance Mode").to_owned()).id_salt("overflow-appearance").show(ui);
+            if live {
+                crate::widgets::register_response("menu:titleOverflow-appearance", row.response.rect, &row.response);
+                if row.ran {
+                    chosen = Some("view.appearance");
+                }
+            }
+        }
+        for action in hidden {
+            let label = crate::i18n::tr(&action.tip).to_owned();
+            let row = MenuItem::new(label.replace('&', "&&")).id_salt(("overflow", action.id)).show(ui);
+            if live {
+                crate::widgets::register_response(format!("menu:titleOverflow-{}", action.id), row.response.rect, &row.response);
+                if row.ran && !action.cmd.is_empty() {
+                    chosen = Some(action.cmd);
+                }
+            }
+        }
+    });
+    if let Some(cmd) = chosen
+        && let Err(e) = app.run(cmd, json!({}))
+    {
+        app.toast_error(ui.ctx(), e);
+    }
 }
 
 /// LightCraft's original vector artwork at its own point size; the SDK owns the button and its focus ring.

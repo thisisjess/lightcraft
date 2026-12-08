@@ -15,6 +15,9 @@ use crate::widgets::register;
 
 pub const HEIGHT: f32 = 32.0;
 const GAP: f32 = 6.0;
+/// Chip face and × hit target (WCAG 2.5.8, 24×24 CSS px).
+const CHIP_H: f32 = 24.0;
+const CLOSE: f32 = 24.0;
 /// Room kept for "+N more" and "Clear all".
 const TAIL: f32 = 170.0;
 
@@ -29,7 +32,7 @@ pub fn count_text(matching: usize, total: Option<usize>, filtering: bool) -> Str
 
 /// Width of a chip with `label` (text + the × button).
 fn chip_width(ui: &egui::Ui, label: &str, font: egui::FontId) -> f32 {
-    ui.painter().layout_no_wrap(label.to_string(), font, egui::Color32::WHITE).size().x + 12.0 + 22.0
+    ui.painter().layout_no_wrap(label.to_string(), font, egui::Color32::WHITE).size().x + 12.0 + CLOSE
 }
 
 /// The colour labels a label chip names, in words ("Red or Blue").
@@ -140,11 +143,11 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, chips: &[FilterChip]) {
         if i > 0 && w > room {
             break;
         }
-        let r = Rect::from_min_size(pos2(x, bar.center().y - 11.0), vec2(w.min(right - x), 22.0));
-        ui.painter().rect(r, 11.0, t.field, Stroke::new(1.0, t.accent.gamma_multiply(0.6)), StrokeKind::Inside);
-        let text_r = Rect::from_min_max(r.min, pos2(r.right() - 22.0, r.max.y));
+        let r = Rect::from_min_size(pos2(x, bar.center().y - CHIP_H / 2.0), vec2(w.min(right - x), CHIP_H));
+        ui.painter().rect(r, CHIP_H / 2.0, t.field, Stroke::new(1.0, t.accent.gamma_multiply(0.6)), StrokeKind::Inside);
+        let text_r = Rect::from_min_max(r.min, pos2(r.right() - CLOSE, r.max.y));
         ui.painter().with_clip_rect(text_r).text(pos2(r.left() + 10.0, r.center().y), egui::Align2::LEFT_CENTER, &label, font.clone(), t.text);
-        let xr = Rect::from_center_size(pos2(r.right() - 12.0, r.center().y), vec2(18.0, 18.0));
+        let xr = Rect::from_center_size(pos2(r.right() - CLOSE / 2.0, r.center().y), vec2(CLOSE, CLOSE));
         let remove = IconButton::new(IconSpec::glyph(&ChipClose))
             .id(egui::Id::unique(("filter-chip-x", i)))
             .label(format!("{}: {label}", crate::i18n::tr("Remove this filter")))
@@ -195,7 +198,6 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, chips: &[FilterChip]) {
         }
     }
     if crate::widgets::text_button(&mut child, "chipsClearAll", crate::i18n::tr("Clear all"), false).clicked() {
-        app.ui.search.clear();
         let _ = app.run("library.clearFilter", json!({}));
     }
 }

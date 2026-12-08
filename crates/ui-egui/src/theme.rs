@@ -179,7 +179,7 @@ impl Default for Tokens {
             tool_active: Color32::from_rgb(0x3f, 0x3f, 0x3f),
             text: Color32::from_rgb(0xe2, 0xe2, 0xe2),
             text_label: Color32::from_rgb(0xbc, 0xbc, 0xbc),
-            text_dim: Color32::from_rgb(0x8e, 0x8e, 0x8e),
+            text_dim: Color32::from_rgb(0xa3, 0xa3, 0xa3),
             text_disabled: Color32::from_rgb(0x5c, 0x5c, 0x5c),
             icon: Color32::from_rgb(0x9a, 0x9a, 0x9a),
             track: Color32::from_rgb(0x5a, 0x5a, 0x5a),
