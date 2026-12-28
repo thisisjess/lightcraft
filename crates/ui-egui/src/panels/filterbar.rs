@@ -308,7 +308,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     let row = |ui: &mut egui::Ui, i: f32| {
         let r = Rect::from_min_size(bar.min + vec2(16.0, 4.0 + i * (HEIGHT - 8.0)), vec2(bar.width() - 32.0, HEIGHT - 8.0));
         let mut c = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        c.spacing_mut().item_spacing.x = 4.0;
+        c.spacing_mut().item_spacing.x = 8.0;
         c
     };
     let mut row1 = row(ui, 0.0);

@@ -14,7 +14,8 @@ use crate::theme::Tokens;
 use crate::widgets::register;
 
 pub const HEIGHT: f32 = 32.0;
-const GAP: f32 = 6.0;
+/// Space between chips so a miss does not land on the neighbour.
+const GAP: f32 = 8.0;
 /// Chip face and × hit target (WCAG 2.5.8, 24×24 CSS px).
 const CHIP_H: f32 = 24.0;
 const CLOSE: f32 = 24.0;

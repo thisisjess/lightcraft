@@ -263,7 +263,8 @@ impl Tokens {
                 tool_active: rgb(0xcacaca),
                 text: rgb(0x1c1c1c),
                 text_label: rgb(0x383838),
-                text_dim: rgb(0x6a6a6a),
+                // 4.5:1 on Silver chrome (#e6e6e6) and the Silver canvas (#cfcfcf).
+                text_dim: rgb(0x565656),
                 text_disabled: rgb(0xa2a2a2),
                 icon: rgb(0x555555),
                 track: rgb(0xa8a8a8),

@@ -93,8 +93,9 @@ pub fn names_row(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// Chips on a line of the grouped box are this far apart.
 const GAP: f32 = 6.0;
-/// The × at a chip's end is a target this wide, and as tall as the chip.
-const CROSS_W: f32 = 22.0;
+/// Chip height, and the × at its end: a 24px target, as tall as the chip.
+const CHIP_H: f32 = 24.0;
+const CROSS_W: f32 = CHIP_H;
 
 /// The room a chip needs besides its name: the space before it and, with a ×, the ×'s target (the
 /// × sits in the middle of it, which leaves the name its space), else the space after it.
@@ -141,7 +142,7 @@ fn chip(ui: &mut egui::Ui, path: &str, name: &str, partial: bool, cross: bool, r
     let (shown, w) = chip_size(ui, name, partial, cross, row_w);
     // the row places it; its name and × answer under ids of their own keyword, so an open menu
     // stays with its keyword when the chips change
-    let (rect, _) = ui.allocate_exact_size(vec2(w, 22.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(w, CHIP_H), Sense::hover());
     let id = egui::Id::unique(("keyword-chip", path.to_lowercase(), cross));
     let full = path.replace('|', " › ");
     if !cross {

@@ -667,7 +667,7 @@ fn the_box_says_how_many_photos_it_is_for() {
 fn the_cross_is_as_tall_as_its_chip() {
     let (h, _) = two_selected();
     let (name, cross) = (rect(&h, "keywordChip:beach"), rect(&h, "keywordChipRemove:beach"));
-    assert!(cross.height() >= 22.0 && cross.width() >= 22.0, "{cross:?}");
+    assert!(cross.height() >= 24.0 && cross.width() >= 24.0, "{cross:?}");
     assert_eq!(cross.height(), name.height());
     assert!(cross.left() >= name.right() - 0.5, "beside the name, not over it: {cross:?} {name:?}");
 }

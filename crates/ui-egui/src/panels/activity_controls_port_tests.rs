@@ -1,5 +1,5 @@
 //! Fake in-memory task rows only: no worker, filesystem operation, or real job is started/cancelled.
-use super::{CROSS, MAX_ROWS, SHOW_AFTER_MS, WIDTH, cancel, count_text, detail_line, more_control, row, show};
+use super::{MAX_ROWS, SHOW_AFTER_MS, WIDTH, cancel, count_text, detail_line, more_control, row, show};
 use crate::LightcraftApp;
 use crate::headless::HeadlessView;
 use crate::theme::Tokens;
@@ -177,7 +177,8 @@ fn activity_controls_port_cancel_targets_id_hides_stopping_and_non_cancellable()
         assert!(!h.has(&format!("activity:cancel:{}", non.id())));
         let row_rect = h.rect(&format!("activity:row:{}", guards[1].id()));
         let cancel_rect = h.rect(&format!("activity:cancel:{}", guards[1].id()));
-        assert_eq!(cancel_rect.size(), vec2(CROSS, CROSS), "preserve the 16-point hit target");
+        assert!(cancel_rect.width() >= 24.0 && cancel_rect.height() >= 24.0, "cancel stays a 24px target: {cancel_rect:?}");
+        assert_eq!(cancel_rect.width(), cancel_rect.height(), "the cancel target stays square");
         assert!(cancel_rect.right() >= row_rect.right() - 2.0);
         h.click(&format!("activity:cancel:{}", guards[1].id()));
         assert!(!guards[0].is_cancelled() && guards[1].is_cancelled());

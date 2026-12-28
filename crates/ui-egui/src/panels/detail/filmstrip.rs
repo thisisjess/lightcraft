@@ -51,15 +51,7 @@ pub(super) fn film_label(name: &str) -> String {
 }
 
 /// Filename on the left, format on the right, with the name galley clipped so they never overlap.
-fn paint_name_and_format(
-    p: &egui::Painter,
-    cr: Rect,
-    name: &str,
-    format: &str,
-    name_font: egui::FontId,
-    format_font: egui::FontId,
-    color: Color32,
-) {
+fn paint_name_and_format(p: &egui::Painter, cr: Rect, name: &str, format: &str, name_font: egui::FontId, format_font: egui::FontId, color: Color32) {
     let format_g = p.layout_no_wrap(format.to_string(), format_font, color);
     let side = 8.0;
     let name_max = (cr.width() - format_g.size().x - 16.0).max(0.0);

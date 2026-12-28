@@ -174,7 +174,8 @@ fn overlay_badges(p: &egui::Painter, t: &Tokens, at: Pos2, photo: &lightcraft_ca
 /// the left as from the top, so the pill sits in the corner, #1645).
 pub(super) const FILTER_PILL_INSET: f32 = 3.0;
 
-pub(super) const FILTER_PILL_HEIGHT: f32 = 20.0;
+/// Tall enough for a 24px target (WCAG 2.5.8). The info overlay starts below it.
+pub(super) const FILTER_PILL_HEIGHT: f32 = 24.0;
 
 /// Whether [`filter_pill`] has something to show (a filter is active).
 pub(super) fn filter_pill_shown(app: &LightcraftApp) -> bool {
@@ -395,6 +396,7 @@ mod filter_pill_tests {
         let (left, top) = (pill.left() - canvas.left(), pill.top() - canvas.top());
         assert!(top > 0.0, "inside the canvas: {pill:?}");
         assert_eq!(left, top, "left and top insets: {pill:?} in {canvas:?}");
+        assert!(pill.height() >= 24.0, "the filter pill is a 24px target: {pill:?}");
     }
 }
 

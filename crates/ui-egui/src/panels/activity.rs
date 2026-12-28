@@ -24,8 +24,8 @@ pub const WIDTH: f32 = 280.0;
 
 /// Inner margin around the activity stack frame (points).
 const MARGIN: i8 = 8;
-/// Size of the ✕ cancel cross (points).
-const CROSS: f32 = 16.0;
+/// Size of the ✕ cancel control (points). At least 24 so it meets the minimum target.
+const CROSS: f32 = 24.0;
 /// Height of the grip strip at the top of the stack (points): a drag there always moves the stack, also when the
 /// task list overflows and a drag over its rows scrolls it (touch screens).
 const HANDLE_H: f32 = 10.0;

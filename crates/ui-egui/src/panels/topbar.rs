@@ -87,7 +87,6 @@ fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
         if icon_button(ui, "back", Icon::Back, vec2(30.0, 30.0), false, true, crate::i18n::tr("Back")).clicked() {
             let _ = app.run("view.back", json!({}));
         }
-        icon_button(ui, "forward", Icon::Forward, vec2(30.0, 30.0), false, false, crate::i18n::tr("Forward"));
         if !app.native_menu {
             // no native menu bar (web, Windows, Linux): menus in the top bar
             ui.add_space(10.0);
@@ -151,7 +150,8 @@ fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rec
     if live && active > 0 {
         let c = fr.right_top() + vec2(-3.0, 8.0);
         ui.painter().circle_filled(c, 7.0, t.accent);
-        ui.painter().text(c, Align2::CENTER_CENTER, active.to_string(), t.semibold(9.5), t.canvas);
+        // White on the accent clears 4.5:1 in every theme. Canvas ink on this blue does not.
+        ui.painter().text(c, Align2::CENTER_CENTER, active.to_string(), t.semibold(9.5), egui::Color32::WHITE);
     }
     if fresp.is_some_and(|r| craft::ui::contract::clicked(&r)) {
         let _ = app.run("view.filterBar", json!({}));
@@ -232,15 +232,8 @@ fn right_cluster(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: R
         Some(sc) => format!("{} ({})", crate::i18n::tr("Import Photos…"), crate::menubar::shortcut_text(sc, mac)),
         None => crate::i18n::tr("Import Photos…").to_string(),
     };
-    let mut actions = vec![
-        ChromeAction {
-            id: "discord",
-            icon: Icon::Chat,
-            tip: "Join the ArtCraft community on Discord".into(),
-            cmd: "app.discord",
-            warn: false,
-        },
-    ];
+    let mut actions =
+        vec![ChromeAction { id: "discord", icon: Icon::Chat, tip: "Join the ArtCraft community on Discord".into(), cmd: "app.discord", warn: false }];
     if let Some(tip) = unsaved.as_deref() {
         actions.push(ChromeAction { id: "cloud", icon: Icon::Cloud, tip: tip.to_string(), cmd: "", warn: true });
     }
